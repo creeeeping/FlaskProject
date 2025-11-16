@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>{% block title %}리뷰 앱{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <header class="bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <a href="{{ url_for('reviews.index') }}" class="text-white font-bold text-xl tracking-tight">
+        📚 영화/책 리뷰 모음
+      </a>
+      <a href="{{ url_for('reviews.new_review') }}"
+         class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium bg-white/90 hover:bg-white shadow">
+        ➕ 새 리뷰 작성
+      </a>
+    </div>
+  </header>
+
+  <!-- 플래시 메시지 -->
+  <div class="max-w-4xl mx-auto px-4 mt-4 space-y-2">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          {% if category == 'success' %}
+            {% set bg = 'bg-emerald-100 border-emerald-300 text-emerald-900' %}
+          {% elif category == 'error' %}
+            {% set bg = 'bg-rose-100 border-rose-300 text-rose-900' %}
+          {% else %}
+            {% set bg = 'bg-slate-100 border-slate-300 text-slate-900' %}
+          {% endif %}
+          <div class="border {{ bg }} px-4 py-2 rounded-lg text-sm flex items-center justify-between">
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="ml-4 text-xs opacity-60 hover:opacity-100">닫기 ✕</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <main class="max-w-4xl mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="mt-8 pb-4 text-center text-xs text-slate-500">
+    &copy; OZ코딩스쿨 리뷰페이지 만들기 프로젝트
+  </footer>
+</body>
+</html>
+
+

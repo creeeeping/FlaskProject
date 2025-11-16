@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}리뷰 목록{% endblock %}
+
+{% block content %}
+<section class="mb-6">
+  <div class="bg-white rounded-2xl shadow-sm p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-lg font-semibold text-slate-800 mb-1">전체 리뷰 요약</h1>
+      <p class="text-sm text-slate-500">
+        총 <span class="font-semibold">{{ review_count }}</span>개 리뷰,
+        평균 별점
+        <span class="font-semibold text-amber-500">
+          {{ "%.1f"|format(avg_rating) }} / 5.0
+        </span>
+      </p>
+    </div>
+    <div class="flex items-center gap-1 text-amber-400 text-xl">
+      {% for i in range(1,6) %}
+        {% if avg_rating >= i %}
+          <span>★</span>
+        {% elif avg_rating >= i - 0.5 %}
+          <span>★</span>
+        {% else %}
+          <span class="text-slate-300">★</span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 검색 / 필터 / 정렬 -->
+<section class="mb-6">
+  <form method="get" class="bg-white rounded-2xl shadow-sm p-4 flex flex-col sm:flex-row gap-3 sm:items-end">
+    <div class="flex-1">
+      <label class="block text-xs font-medium text-slate-500 mb-1">검색어</label>
+      <input type="text" name="search" value="{{ search }}"
+             class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
+             placeholder="제목 또는 내용으로 검색" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">카테고리</label>
+      <select name="category"
+              class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <option value="">전체</option>
+        <option value="book"  {% if category == 'book' %}selected{% endif %}>책</option>
+        <option value="movie" {% if category == 'movie' %}selected{% endif %}>영화</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">정렬</label>
+      <select name="sort"
+              class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <option value="latest"      {% if sort == 'latest' %}selected{% endif %}>최신순</option>
+        <option value="rating_desc" {% if sort == 'rating_desc' %}selected{% endif %}>별점 높은순</option>
+      </select>
+    </div>
+
+    <button type="submit"
+            class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium bg-sky-500 text-white hover:bg-sky-600 shadow-sm">
+      🔍 적용
+    </button>
+  </form>
+</section>
+
+<!-- 리뷰 리스트 -->
+<section class="space-y-4">
+  {% if reviews %}
+    {% for review in reviews %}
+      <article class="bg-white rounded-2xl shadow-sm p-4 hover:shadow-md transition-shadow">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">
+              {{ review.title }}
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+              {% if review.category == 'book' %}
+                📘 책 리뷰
+              {% else %}
+                🎬 영화 리뷰
+              {% endif %}
+              · 작성일 {{ review.created_at.strftime("%Y-%m-%d") }}
+            </p>
+          </div>
+          <div class="flex flex-col items-end">
+            <div class="text-amber-400 text-lg leading-none">
+              {% for i in range(1,6) %}
+                {% if review.rating >= i %}
+                  <span>★</span>
+                {% else %}
+                  <span class="text-slate-300">★</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <span class="text-xs text-slate-500 mt-1">
+              {{ review.rating }} / 5
+            </span>
+          </div>
+        </div>
+
+        <p class="text-sm text-slate-700 mt-3 whitespace-pre-line">
+          {{ review.content }}
+        </p>
+
+        <div class="mt-4 flex justify-end gap-2 text-xs">
+          <a href="{{ url_for('reviews.edit_review', review_id=review.id) }}"
+             class="px-3 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50">
+            ✏️ 수정
+          </a>
+          <form method="post"
+                action="{{ url_for('reviews.delete_review', review_id=review.id) }}"
+                onsubmit="return confirm('정말 이 리뷰를 삭제하시겠습니까?');">
+            <button type="submit"
+                    class="px-3 py-1 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50">
+              🗑 삭제
+            </button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="text-center text-sm text-slate-500 py-10 bg-white rounded-2xl shadow-sm">
+      아직 등록된 리뷰가 없습니다. <br />
+      상단의 <span class="font-semibold">[새 리뷰 작성]</span> 버튼을 눌러 첫 리뷰를 남겨 보세요! 😊
+    </div>
+  {% endif %}
+</section>
+
+<!--  페이지네이션 (추가수정)) -->
+{% if pagination and pagination.pages > 1 %}
+  <nav class="mt-6 flex justify-center">
+    <ul class="inline-flex items-center gap-1 text-sm">
+      <!-- 이전 버튼 -->
+      {% if pagination.has_prev %}
+        <li>
+          <a href="{{ url_for('reviews.index', page=pagination.prev_num, search=search, category=category, sort=sort) }}"
+             class="px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            ‹ 이전
+          </a>
+        </li>
+      {% else %}
+        <li>
+          <span class="px-3 py-1.5 rounded-full border border-slate-100 text-slate-300 cursor-not-allowed">
+            ‹ 이전
+          </span>
+        </li>
+      {% endif %}
+
+      <!-- 페이지 번호 -->
+      {% for p in pagination.iter_pages(left_edge=1, left_current=1, right_current=2, right_edge=1) %}
+        {% if p %}
+          {% if p == pagination.page %}
+            <li>
+              <span class="px-3 py-1.5 rounded-full bg-indigo-500 text-white font-semibold">
+                {{ p }}
+              </span>
+            </li>
+          {% else %}
+            <li>
+              <a href="{{ url_for('reviews.index', page=p, search=search, category=category, sort=sort) }}"
+                 class="px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+                {{ p }}
+              </a>
+            </li>
+          {% endif %}
+        {% else %}
+          <li>
+            <span class="px-2 text-slate-400">…</span>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      <!-- 다음 버튼 -->
+      {% if pagination.has_next %}
+        <li>
+          <a href="{{ url_for('reviews.index', page=pagination.next_num, search=search, category=category, sort=sort) }}"
+             class="px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            다음 ›
+          </a>
+        </li>
+      {% else %}
+        <li>
+          <span class="px-3 py-1.5 rounded-full border border-slate-100 text-slate-300 cursor-not-allowed">
+            다음 ›
+          </span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}
